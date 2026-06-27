@@ -524,7 +524,8 @@ defmodule AshTypescript.Codegen.TypeMapper do
     field_types =
       selected_fields
       |> Enum.map_join(", ", fn {field_name, field_config} ->
-        field_type = map_type(field_config[:type], field_config[:constraints] || [], :output)
+        field_type =
+          map_typed_map_field_type(field_config[:type], field_config[:constraints] || [])
 
         formatted_field_name =
           if field_name_mappings && Keyword.has_key?(field_name_mappings, field_name) do
@@ -573,6 +574,29 @@ defmodule AshTypescript.Codegen.TypeMapper do
       end
 
     "{#{field_types}, __type: \"TypedMap\", __primitiveFields: #{primitive_fields_union}}"
+  end
+
+  # Maps a field type inside a selectable TypedMap. When the field is an array of
+  # a complex (typed-map / union) type, lift `__array: true` onto the field's
+  # metadata object. The TS field-selection (`ComplexFieldSelection`) and result
+  # inference (`InferFieldValue`) utility types key off `__array: true` to make
+  # such fields selectable and infer them as arrays. Without this, a nested
+  # `{:array, :map}` field emits a bare `Array<{...}>`, which `ComplexFieldSelection`
+  # resolves to `never` (so the field cannot be selected). Mirrors
+  # `ResourceSchemas.complex_type_field_definition/2`, which already lifts the
+  # marker for resource attributes.
+  defp map_typed_map_field_type({:array, inner_type} = type, constraints) do
+    if is_complex_field_type?(type, constraints) do
+      inner_constraints = Keyword.get(constraints, :items, [])
+      inner_ts = map_type(inner_type, inner_constraints, :output)
+      "{ __array: true; #{String.slice(inner_ts, 1..-2//1)} }"
+    else
+      map_type(type, constraints, :output)
+    end
+  end
+
+  defp map_typed_map_field_type(type, constraints) do
+    map_type(type, constraints, :output)
   end
 
   defp build_plain_map_type(fields, field_name_mappings) do

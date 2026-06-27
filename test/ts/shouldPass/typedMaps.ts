@@ -10,6 +10,7 @@ import {
   createTodo,
   updateTodo,
   buildCSRFHeaders,
+  listUsersMap,
 } from "../generated";
 
 // Test 1: Basic typed map field selection - settings map with all fields
@@ -547,6 +548,27 @@ if (complexTypedMapScenario.success && complexTypedMapScenario.data) {
       const nestedHistoryCustomFields: Record<string, any> =
         nestedFirstHistory.customFields;
     }
+  }
+}
+
+// Test 11: nested ARRAY-of-typed-map field selection on a GENERIC ACTION.
+// Regression for the missing `__array: true` marker on a nested {:array, :map}
+// field inside a generic-action typed-map return — `list_users_map` returns a
+// typed map whose `results` field is an array of typed-maps. Unlike an array
+// embedded-resource *attribute* (metadataHistory above), this generic-action
+// path did not emit `__array: true`, so `results` resolved to `never` and could
+// not be field-selected. Selecting it must type-check and infer an array.
+export const usersMapResult = await listUsersMap({
+  fields: ["totalCount", { results: ["id", "email"] }],
+});
+
+if (usersMapResult.success && usersMapResult.data) {
+  const total: number | null = usersMapResult.data.totalCount;
+
+  if (usersMapResult.data.results) {
+    const first = usersMapResult.data.results[0];
+    const firstId: string | null = first.id;
+    const firstEmail: string | null = first.email;
   }
 }
 
