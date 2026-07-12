@@ -69,6 +69,49 @@ defmodule AshTypescript.Rpc.Codegen.RpcConfigCollector do
   end
 
   @doc """
+  Gets per-action endpoint overrides from domain-level `run_endpoint` /
+  `validate_endpoint` options.
+
+  Endpoints are a transport concern that varies by how a domain's RPC surface
+  is mounted (e.g. a public unauthenticated scope vs the default authenticated
+  one), so overrides are domain-level: every rpc_action in an overriding
+  domain inherits them.
+
+  Returns a map of `rpc_action_name => overrides`, where `overrides` contains
+  only the configured keys (`:run` / `:validate`). Actions from domains
+  without overrides are absent from the map.
+  """
+  def get_endpoint_overrides(otp_app) do
+    otp_app
+    |> Ash.Info.domains()
+    |> Enum.flat_map(fn domain ->
+      overrides =
+        %{}
+        |> put_endpoint_override(:run, get_domain_opt(domain, :run_endpoint))
+        |> put_endpoint_override(:validate, get_domain_opt(domain, :validate_endpoint))
+
+      if overrides == %{} do
+        []
+      else
+        for %{rpc_actions: rpc_actions} <- AshTypescript.Rpc.Info.typescript_rpc(domain),
+            rpc_action <- rpc_actions,
+            do: {rpc_action.name, overrides}
+      end
+    end)
+    |> Map.new()
+  end
+
+  defp get_domain_opt(domain, key) do
+    case Spark.Dsl.Extension.fetch_opt(domain, [:typescript_rpc], key) do
+      {:ok, value} -> value
+      _ -> nil
+    end
+  end
+
+  defp put_endpoint_override(overrides, _key, nil), do: overrides
+  defp put_endpoint_override(overrides, key, value), do: Map.put(overrides, key, value)
+
+  @doc """
   Gets RPC actions grouped by namespace.
 
   Returns a map where keys are namespaces (atoms or nil for no namespace)

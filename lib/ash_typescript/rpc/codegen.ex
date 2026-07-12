@@ -168,6 +168,7 @@ defmodule AshTypescript.Rpc.Codegen do
     all_resources = Keyword.fetch!(codegen_opts, :all_resources)
     shared_type_names = Keyword.get(codegen_opts, :shared_type_names, [])
     typed_queries = RpcConfigCollector.get_typed_queries(otp_app)
+    endpoint_overrides = RpcConfigCollector.get_endpoint_overrides(otp_app)
 
     body =
       [
@@ -182,7 +183,7 @@ defmodule AshTypescript.Rpc.Codegen do
           resources_and_actions,
           all_resources
         ),
-        generate_rpc_functions_no_zod(resources_and_actions)
+        generate_rpc_functions_no_zod(resources_and_actions, endpoint_overrides)
       ]
       |> Enum.reject(&(&1 == ""))
       |> Enum.join("\n\n")
@@ -221,18 +222,26 @@ defmodule AshTypescript.Rpc.Codegen do
     |> Enum.reject(&(&1 == ""))
   end
 
-  defp generate_rpc_functions_no_zod(resources_and_actions) do
+  defp generate_rpc_functions_no_zod(resources_and_actions, endpoint_overrides) do
     resources_and_actions
     |> Enum.map_join("\n\n", fn {resource, action, rpc_action} ->
       namespace = Map.get(rpc_action, :namespace)
-      generate_rpc_function_no_zod({resource, action, rpc_action}, namespace)
+      overrides = Map.get(endpoint_overrides, rpc_action.name, %{})
+      generate_rpc_function_no_zod({resource, action, rpc_action}, namespace, overrides)
     end)
   end
 
-  defp generate_rpc_function_no_zod({resource, action, rpc_action}, namespace) do
+  defp generate_rpc_function_no_zod({resource, action, rpc_action}, namespace, overrides) do
     rpc_action_name = to_string(rpc_action.name)
     action = augment_action_with_rpc_settings(action, rpc_action, resource)
-    render_opts = if namespace, do: [namespace: namespace], else: []
+
+    render_opts =
+      [
+        namespace: namespace,
+        run_endpoint: Map.get(overrides, :run),
+        validate_endpoint: Map.get(overrides, :validate)
+      ]
+      |> Enum.reject(fn {_key, value} -> is_nil(value) end)
 
     input_type = InputTypes.generate_input_type(resource, action, rpc_action_name)
     result_type = ResultTypes.generate_result_type(resource, action, rpc_action, rpc_action_name)

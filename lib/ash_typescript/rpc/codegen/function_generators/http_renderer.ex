@@ -76,7 +76,7 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.HttpRenderer do
 
       return executeActionRpcRequest<#{return_type_def}>(
         payload,
-        config
+        config#{endpoint_argument(opts, :run_endpoint)}
       );
     }
     """
@@ -141,9 +141,20 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.HttpRenderer do
 
       return executeValidationRpcRequest<ValidationResult>(
         payload,
-        config
+        config#{endpoint_argument(opts, :validate_endpoint)}
       );
     }
     """
+  end
+
+  # When the action's domain overrides the endpoint (see
+  # `RpcConfigCollector.get_endpoint_overrides/1`), pass it as the helper's
+  # third argument; otherwise emit the two-argument call so the helper's
+  # default parameter (the global endpoint) applies.
+  defp endpoint_argument(opts, key) do
+    case Keyword.get(opts, key) do
+      nil -> ""
+      endpoint -> ",\n    #{AshTypescript.Helpers.format_ts_value(endpoint)}"
+    end
   end
 end

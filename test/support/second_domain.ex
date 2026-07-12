@@ -16,6 +16,12 @@ defmodule AshTypescript.Test.SecondDomain do
   typescript_rpc do
     namespace "second"
 
+    # Domain-level endpoint overrides: every rpc_action in this domain calls
+    # these endpoints instead of the global run/validate endpoints (used by
+    # AshTypescript.Rpc.EndpointConfigurationTest).
+    run_endpoint "/api/second/run"
+    validate_endpoint "/api/second/validate"
+
     resource AshTypescript.Test.User do
       rpc_action :list_users_second, :read
       rpc_action :get_user_by_id_second, :get_by_id

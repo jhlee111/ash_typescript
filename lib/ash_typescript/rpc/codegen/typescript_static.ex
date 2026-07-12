@@ -503,10 +503,14 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
      * Internal helper function for making #{description}s
      * Handles hooks, request configuration, fetch execution, and error handling
      * @param config Configuration matching #{config_type}
+     * @param endpoint Endpoint to POST to; defaults to the globally configured
+     *   one. Generated functions from a domain with an endpoint override pass
+     *   theirs explicitly.
      */
     export async function #{function_name}<T>(
       payload: Record<string, any>,
-      config: #{config_type}
+      config: #{config_type},
+      endpoint: string = #{endpoint}
     ): Promise<T> {
     #{before_hook_code}
       const headers: Record<string, string> = {
@@ -524,7 +528,7 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
         body: JSON.stringify(payload),
       };
 
-      const response = await fetchFunction(#{endpoint}, fetchOptions);
+      const response = await fetchFunction(endpoint, fetchOptions);
       const result = response.ok ? await response.json() : null;
 
     #{after_hook_code}

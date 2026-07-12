@@ -41,6 +41,8 @@ Keep false in production for security.
 | [`error_handler`](#typescript_rpc-error_handler){: #typescript_rpc-error_handler } | `mfa \| module` | `{AshTypescript.Rpc.DefaultErrorHandler, :handle_error, []}` | An MFA or module that implements error handling for RPC operations. |
 | [`show_raised_errors?`](#typescript_rpc-show_raised_errors?){: #typescript_rpc-show_raised_errors? } | `boolean` | `false` | Whether to show detailed information for raised exceptions. |
 | [`namespace`](#typescript_rpc-namespace){: #typescript_rpc-namespace } | `String.t` |  | Default namespace (filename) for all resources in this domain. |
+| [`run_endpoint`](#typescript_rpc-run_endpoint){: #typescript_rpc-run_endpoint } | `String.t \| {:runtime_expr, String.t}` |  | Override the HTTP endpoint used by this domain's generated RPC action functions. Accepts the same formats as the global `:run_endpoint` config (a string path or `{:runtime_expr, ts_expression}`). Endpoints are a transport concern that varies by how a domain's RPC surface is mounted (e.g. a public unauthenticated scope vs the default authenticated one), so the override is domain-level: every rpc_action in the domain inherits it. Defaults to the global `:run_endpoint`. |
+| [`validate_endpoint`](#typescript_rpc-validate_endpoint){: #typescript_rpc-validate_endpoint } | `String.t \| {:runtime_expr, String.t}` |  | Override the HTTP endpoint used by this domain's generated RPC validation functions. Accepts the same formats as the global `:validate_endpoint` config. Defaults to the global `:validate_endpoint`. |
 
 
 

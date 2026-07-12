@@ -48,6 +48,7 @@ spark_locals_without_parens = [
   rpc_action: 2,
   rpc_action: 3,
   run: 1,
+  run_endpoint: 1,
   see: 1,
   show_metadata: 1,
   show_raised_errors?: 1,
@@ -57,6 +58,7 @@ spark_locals_without_parens = [
   type_name: 1,
   typed_query: 2,
   typed_query: 3,
+  validate_endpoint: 1,
   zod_schema_name: 1
 ]
 

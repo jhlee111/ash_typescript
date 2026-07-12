@@ -272,6 +272,29 @@ defmodule AshTypescript.Rpc do
         type: :string,
         doc: "Default namespace (filename) for all resources in this domain.",
         required: false
+      ],
+      run_endpoint: [
+        type: {:or, [:string, {:tuple, [{:literal, :runtime_expr}, :string]}]},
+        doc: """
+        Override the HTTP endpoint used by this domain's generated RPC action
+        functions. Accepts the same formats as the global `:run_endpoint`
+        config (a string path or `{:runtime_expr, ts_expression}`). Endpoints
+        are a transport concern that varies by how a domain's RPC surface is
+        mounted (e.g. a public unauthenticated scope vs the default
+        authenticated one), so the override is domain-level: every rpc_action
+        in the domain inherits it. Defaults to the global `:run_endpoint`.
+        """,
+        required: false
+      ],
+      validate_endpoint: [
+        type: {:or, [:string, {:tuple, [{:literal, :runtime_expr}, :string]}]},
+        doc: """
+        Override the HTTP endpoint used by this domain's generated RPC
+        validation functions. Accepts the same formats as the global
+        `:validate_endpoint` config. Defaults to the global
+        `:validate_endpoint`.
+        """,
+        required: false
       ]
     ],
     entities: [
